@@ -1,47 +1,35 @@
-CREATE OR REPLACE FUCTION audit.fn_guard_
-immutable_transaction()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
+CREATE OR REPLACE FUNCTION core.fn_guard_transaction_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'REGLA DE HISTORIAL
-  INMUTABLE: no se permite % sobre movimientos
-  existentes en core.transactions (transaction_id=%)',
-  TG_OP,
-  COALESCE(OLD.transaction_id::text, 'desconocido')
-  USING ERRCODE = 'P0001';
-  END;
-  $$;
+ RAISE EXCEPTION 'transaction history is append only';
+END; $$;
+CREATE TRIGGER trg_guard_transaction_mutation
+BEFORE UPDATE OR DELETE ON core.transactions
+FOR EACH ROW EXECUTE FUNCTION core.fn_guard_transaction_mutation();
 
-  DROP TRIGGER IF EXISTS trg_guard_immutable
-  _transactions ON core.transactions;
-
-  CREATE TRIGGER trg_guard_immutable_transactions
-  BEFORE UPDATE OR DELETE ON core.transactions
-  FOR EACH ROW
-  EXECUTE FUCTION audit.fn_guard_immutable
-  _transactions();
-
-  SELECT *
-  FROM core.transactions
-  WHERE transactions_id = '10000000-0000-0000-000
-  -000000000001';
-
-  DO $$
-    BEGIN
-      UPDATE core.transactions
-        SET amount = 999
-      WHERE transaction_id = '10000000-0000-0000
-      -0000-000000000001';
-EXCEPTION
-  WHEN raise_exception THEN
-    RAISE NOTICE 'Excepción UPDATE capturada
-    -> SQLSTATE: %, Mensaje: %', SQLSTATE: %, Mensaje: %',
-    SQLSTATE, SQLERRM;
-    END;
-    $$;
-
-    SELECT
-      transaction_id, account_id, amount, tx_type
-    FROM core.transactions
-    WHERE transaction_id = '10000000-0000-0000-0000-000000000002';
+-- Prueba aislada del comportamiento esperado.
+DO $$
+BEGIN
+ BEGIN
+  UPDATE core.transactions SET amount=amount+1
+  WHERE transaction_id='10000000-0000-0000-0000-000000000001';
+  RAISE EXCEPTION 'UPDATE unexpectedly succeeded';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'transaction history is append only' THEN RAISE; END IF;
+ END;
+ BEGIN
+  DELETE FROM core.transactions
+  WHERE transaction_id='10000000-0000-0000-0000-000000000001';
+  RAISE EXCEPTION 'DELETE unexpectedly succeeded';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'transaction history is append only' THEN RAISE; END IF;
+ END;
+ ASSERT (SELECT amount=150 FROM core.transactions
+         WHERE transaction_id='10000000-0000-0000-0000-000000000001'), 'history changed';
+END $$;
+SELECT transaction_id,account_id,tx_type,amount
+FROM core.transactions
+WHERE transaction_id='10000000-0000-0000-0000-000000000001';
+SELECT event_id,event_type,recorded_at,payload
+FROM audit.universal_cdc_ledger
+WHERE event_type='BALANCE_UPDATED' ORDER BY event_id;
