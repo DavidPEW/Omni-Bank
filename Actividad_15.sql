@@ -1,15 +1,16 @@
-Select
-    transaction_id, account_id, tx_timestamp, amount,
-    AVG(amount) OVER(
-    PARTITION BY account_id) AS account_avg_amout,
-    SUM(amount) OVER (Partition BY account_id
-    Order By tx_tiemestamp, transaction_id
-    ROWS BETWEN UNBOUNDED PRECEDING AND
-    CURRENT ROW) AS cumulative_gross_volume
-    FROM transactions
-    ORDER By account_id, tx_timestamp, transaction_id;
+SELECT t.transaction_id,a.account_number,t.tx_timestamp,t.amount,
+       ROUND(AVG(t.amount) OVER (PARTITION BY t.account_id),2) AS account_average,
+       SUM(t.amount) OVER (
+         PARTITION BY t.account_id
+         ORDER BY t.tx_timestamp,t.transaction_id
+         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS cumulative_gross_volume
+FROM core.transactions t
+JOIN core.accounts a ON a.account_id=t.account_id
+ORDER BY a.account_number,t.tx_timestamp,t.transaction_id;
 
-SELECT account_id, COUNT(*) AS
-event_Count, SUM(amount) AS account_amount_
-total FROM transactions Group BY account_id
-ORDER By account_id;
+SELECT COUNT(*) AS recorded_events FROM core.transactions;
+SELECT a.account_number,t.amount,t.tx_timestamp
+FROM core.transactions t JOIN core.accounts a USING(account_id)
+WHERE a.account_number='ACCT-1001'
+ORDER BY t.tx_timestamp,t.transaction_id;
