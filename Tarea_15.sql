@@ -9,6 +9,7 @@ ORDER BY a.account_number, t.tx_timestamp, t.transaction_id;
 SELECT account_id,ROUND(AVG(amount),2) AS account_average
 FROM core.transactions WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
 GROUP BY account_id;
+-----
 SELECT a.currency,ROUND(AVG(t.amount),2) AS currency_average
 FROM core.transactions t JOIN core.accounts a USING (account_id)
 WHERE a.currency='USD' GROUP BY a.currency;
