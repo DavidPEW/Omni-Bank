@@ -1,29 +1,28 @@
+SELECT transaction_id,amount,tx_type,tx_timestamp FROM core.transactions
+WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND tx_timestamp>=TIMESTAMPTZ '2026-09-01 00:00+00'
+ORDER BY tx_timestamp DESC;
+SELECT account_number FROM core.accounts
+WHERE customer_id='11111111-1111-1111-1111-111111111111' AND is_active;
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT tx_timestamp, account_id FROM core.transactions
-WHERE tx_timestamp >= '2026-09-01 00:00:00' AND
-account_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaa-aaaaaaaa'
-ORDER BY account_id, tx_timestamp DESC;
-
-EXPlAIN (ANALYSE, BUFFERS)
-SELECT customer_id, is_active FROM core.
-customers
-WHERE customer_id '11111111-1111-1111-1111-111111111111'
-AND is_active = 'active'
-ORDER BY customer_id
-
-CREATE INDEX BTree
-ON core.transactions(account_id, tx_timestamp DESC)
-INClUDE(    );
+SELECT transaction_id,amount,tx_type,tx_timestamp FROM core.transactions
+WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND tx_timestamp>=TIMESTAMPTZ '2026-09-01 00:00+00'
+ORDER BY tx_timestamp DESC;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT account_number FROM core.accounts
+WHERE customer_id='11111111-1111-1111-1111-111111111111' AND is_active;
+CREATE INDEX IF NOT EXISTS idx_tx_account_time
+ON core.transactions(account_id,tx_timestamp DESC) INCLUDE (amount,tx_type);
+CREATE INDEX IF NOT EXISTS idx_accounts_active_customer
+ON core.accounts(customer_id) WHERE is_active;
 ANALYZE core.transactions;
-EXPlAIN (ANALYZE, BUFFERS)
-SELECT tx_timestamp, account_id FROM core.
-transactions
-WHERE tx_timestamp >= '2026-09-01 00:00:00' AND
-account_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-ORDERBY account_id, tx_timestamp DESC;
-
+ANALYZE core.accounts;
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT tx_timestamp, account_id FROM core.transaction
-WHERE tx_timestamp >= '2026-09-01 00:00:00' AND
-account_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-ORDER BY account_id, tx_timestamp DESC;
+SELECT transaction_id,amount,tx_type,tx_timestamp FROM core.transactions
+WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND tx_timestamp>=TIMESTAMPTZ '2026-09-01 00:00+00'
+ORDER BY tx_timestamp DESC;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT account_number FROM core.accounts
+WHERE customer_id='11111111-1111-1111-1111-111111111111' AND is_active;
